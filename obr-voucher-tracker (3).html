@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OBR & Voucher Tracker — PRMSU Budget Office</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #0f1c2e;
+    --navy-light: #1a2d45;
+    --navy-mid: #243b55;
+    --blue: #2563eb;
+    --blue-light: #3b82f6;
+    --purple: #7c3aed;
+    --teal: #0d9488;
+    --amber: #d97706;
+    --green: #16a34a;
+    --red: #dc2626;
+    --sidebar-w: 220px;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --muted: #64748b;
+    --radius: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ─── SIDEBAR ─── */
+  #sidebar {
+    width: var(--sidebar-w);
+    background: var(--navy);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+  }
+  .brand { padding: 0 18px 20px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .brand h1 { font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .brand h1 span { color: #f59e0b; }
+  .brand .sub { font-size: 11px; color: rgba(255,255,255,.5); margin-top: 4px; }
+  .year-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(37,99,235,.35); color: #93c5fd;
+    font-size: 11px; font-weight: 600; padding: 3px 8px;
+    border-radius: 20px; margin-top: 8px;
+  }
+
+  .nav-section { padding: 14px 18px 4px; font-size: 10px; font-weight: 600; color: rgba(255,255,255,.35); letter-spacing: .08em; text-transform: uppercase; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 18px; cursor: pointer; transition: background .15s;
+    font-size: 13.5px; color: rgba(255,255,255,.7);
+    position: relative;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .nav-item.active { background: rgba(37,99,235,.25); color: #fff; }
+  .nav-item.active::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--blue-light); border-radius: 0 3px 3px 0;
+  }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+  .badge-count {
+    margin-left: auto; background: var(--blue);
+    font-size: 10px; font-weight: 700; color: #fff;
+    padding: 2px 7px; border-radius: 20px; min-width: 22px; text-align: center;
+  }
+
+  .sidebar-bottom { margin-top: auto; padding: 12px 18px; border-top: 1px solid rgba(255,255,255,.08); }
+  .db-status { display: flex; align-items: center; gap: 7px; font-size: 11px; color: rgba(255,255,255,.45); }
+  .db-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .db-dot.error { background: var(--red); }
+
+  /* ─── MAIN ─── */
+  #main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── TOPBAR ─── */
+  #topbar {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  #topbar .page-title { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  #topbar .actions { margin-left: auto; display: flex; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none; transition: all .15s; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: var(--bg); }
+  .btn-track { background: #10b981; color: #fff; }
+  .btn-track:hover { background: #059669; }
+  .btn-new { background: var(--blue); color: #fff; }
+  .btn-new:hover { background: #1d4ed8; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover { background: #15803d; }
+  .btn-gray { background: #e2e8f0; color: var(--text); }
+  .btn-gray:hover { background: #cbd5e1; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-red:hover { background: #b91c1c; }
+
+  /* ─── PAGE CONTENT ─── */
+  #page { padding: 24px 28px; flex: 1; }
+
+  /* ─── DASHBOARD ─── */
+  .pipeline {
+    background: #fff; border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 20px 30px;
+    display: flex; align-items: center; justify-content: space-around;
+    margin-bottom: 22px;
+  }
+  .pipe-stage { text-align: center; }
+  .pipe-num {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #fff; margin: 0 auto 8px;
+  }
+  .pipe-num.blue { background: var(--blue); }
+  .pipe-num.purple { background: var(--purple); }
+  .pipe-num.teal { background: var(--teal); }
+  .pipe-num.green { background: var(--green); }
+  .pipe-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .pipe-count { font-size: 12px; font-weight: 600; color: var(--blue); }
+  .pipe-arrow { color: #cbd5e1; font-size: 18px; }
+
+  .office-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 22px; }
+  .office-card {
+    background: #fff; border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 20px;
+    position: relative; overflow: hidden;
+  }
+  .office-card::before {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .oc-blue::before { background: var(--blue); }
+  .oc-purple::before { background: var(--purple); }
+  .oc-teal::before { background: var(--teal); }
+  .office-card .oc-icon { font-size: 26px; margin-bottom: 12px; }
+  .office-card h3 { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); margin-bottom: 6px; }
+  .oc-purple h3 { color: var(--purple); }
+  .oc-teal h3 { color: var(--teal); }
+  .oc-divider { height: 2px; width: 28px; border-radius: 2px; margin-bottom: 10px; background: var(--blue); }
+  .oc-purple .oc-divider { background: var(--purple); }
+  .oc-teal .oc-divider { background: var(--teal); }
+  .office-card p { font-size: 13px; color: var(--muted); }
+  .office-card .oc-num { font-size: 28px; font-weight: 700; color: var(--text); }
+
+  .stat-cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 22px; }
+  .stat-card {
+    background: #fff; border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 18px 20px;
+    border-top: 3px solid transparent;
+  }
+  .stat-card.sb { border-top-color: var(--blue); }
+  .stat-card.sg { border-top-color: var(--green); }
+  .stat-card.sr { border-top-color: var(--teal); }
+  .stat-card.sa { border-top-color: var(--amber); }
+  .stat-card .sc-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 8px; }
+  .stat-card .sc-val { font-size: 26px; font-weight: 700; color: var(--text); font-family: 'DM Mono', monospace; }
+  .stat-card .sc-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .chart-card { background: #fff; border-radius: var(--radius); border: 1px solid var(--border); padding: 20px; }
+  .chart-card h4 { font-size: 14px; font-weight: 600; }
+  .chart-card .ch-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-label { font-size: 12px; color: var(--muted); width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; background: #f1f5f9; border-radius: 4px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; background: var(--blue); transition: width .4s; }
+  .bar-val { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); width: 70px; text-align: right; }
+
+  .pie-wrap { display: flex; align-items: center; gap: 20px; }
+  .pie-legend { flex: 1; }
+  .pie-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+  .pie-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .pie-pct { margin-left: auto; font-weight: 600; font-family: 'DM Mono', monospace; }
+
+  /* ─── FORM ─── */
+  .form-header {
+    background: var(--navy); color: #fff; border-radius: var(--radius) var(--radius) 0 0;
+    padding: 18px 24px;
+  }
+  .form-header h2 { font-size: 16px; font-weight: 700; }
+  .form-header p { font-size: 12px; color: rgba(255,255,255,.55); margin-top: 3px; }
+  .form-body { background: #fff; border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); padding: 24px; }
+
+  .section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--blue); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-title.purple { color: var(--purple); background: #f5f3ff; padding: 6px 12px; border-radius: 20px; width: fit-content; }
+  .section-title.amber { color: var(--amber); background: #fffbeb; padding: 6px 12px; border-radius: 20px; width: fit-content; }
+  .section-title.teal { color: var(--teal); background: #f0fdfa; padding: 10px 16px; border-radius: 8px; border: 1px dashed #99f6e4; width: 100%; margin-bottom: 14px; }
+
+  .form-grid { display: grid; gap: 16px; margin-bottom: 20px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .g4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .g1 { grid-template-columns: 1fr; }
+
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+  .form-group label .req { color: var(--red); }
+  .form-control {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: 7px; font-family: 'DM Sans', sans-serif; font-size: 13.5px;
+    color: var(--text); background: #fff; transition: border .15s, box-shadow .15s;
+    outline: none;
+  }
+  .form-control:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .form-control::placeholder { color: #94a3b8; }
+  textarea.form-control { resize: vertical; min-height: 80px; }
+  select.form-control { cursor: pointer; }
+
+  .form-divider { border: none; border-top: 1px dashed var(--border); margin: 20px 0; }
+  .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+  /* ─── RECORDS ─── */
+  .records-top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .records-top h2 { font-size: 18px; font-weight: 700; }
+  .records-top .rt-sub { font-size: 12px; color: var(--muted); }
+
+  .search-box { position: relative; }
+  .search-box input {
+    padding: 8px 12px 8px 34px; border: 1px solid var(--border);
+    border-radius: 7px; font-size: 13px; outline: none;
+    background: #fff; width: 220px; font-family: 'DM Sans', sans-serif;
+    transition: border .15s;
+  }
+  .search-box input:focus { border-color: var(--blue); }
+  .search-box .si { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--muted); }
+
+  select.filter-sel {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px;
+    font-size: 13px; background: #fff; cursor: pointer; outline: none;
+    font-family: 'DM Sans', sans-serif; color: var(--text);
+  }
+  select.filter-sel:focus { border-color: var(--blue); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--muted); padding: 10px 14px;
+    border-bottom: 2px solid var(--border); background: #f8fafc;
+  }
+  tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .12s; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 11px 14px; font-size: 13px; vertical-align: middle; }
+  tbody td.mono { font-family: 'DM Mono', monospace; font-size: 12px; }
+  .tbl-wrap { background: #fff; border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 600; padding: 3px 9px;
+    border-radius: 20px; white-space: nowrap;
+  }
+  .s-pending { background: #fef3c7; color: #b45309; }
+  .s-oup { background: #ede9fe; color: #6d28d9; }
+  .s-accounting { background: #e0f2fe; color: #0369a1; }
+  .s-released { background: #dcfce7; color: #15803d; }
+  .s-approved { background: #d1fae5; color: #065f46; }
+  .s-disapproved { background: #fee2e2; color: #991b1b; }
+  .s-returned { background: #fff7ed; color: #c2410c; }
+
+  .row-actions { display: flex; gap: 6px; }
+  .act-btn {
+    padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--border); background: #fff;
+    transition: all .12s; font-family: 'DM Sans', sans-serif;
+  }
+  .act-btn:hover { background: var(--bg); }
+  .act-btn.del:hover { background: #fee2e2; border-color: #fca5a5; color: var(--red); }
+
+  /* ─── TRACKER ─── */
+  .tracker-card { background: #fff; border-radius: var(--radius); border: 1px solid var(--border); padding: 24px; }
+  .tracker-search { display: flex; gap: 10px; margin-bottom: 22px; }
+  .tracker-search input { flex: 1; }
+
+  .track-result { background: #f8fafc; border-radius: var(--radius); border: 1px solid var(--border); padding: 20px; }
+  .tr-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+  .tr-title { font-size: 15px; font-weight: 700; }
+  .tr-info { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .timeline { padding: 10px 0; }
+  .tl-step { display: flex; gap: 14px; margin-bottom: 0; }
+  .tl-step:last-child .tl-line { display: none; }
+  .tl-left { display: flex; flex-direction: column; align-items: center; }
+  .tl-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+    border: 2px solid var(--border); background: #fff;
+  }
+  .tl-dot.done { background: var(--green); border-color: var(--green); color: #fff; }
+  .tl-dot.current { background: var(--blue); border-color: var(--blue); color: #fff; animation: pulse 1.5s ease-in-out infinite; }
+  .tl-dot.pending { background: #f1f5f9; border-color: #e2e8f0; color: var(--muted); }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.4)} 50%{box-shadow:0 0 0 6px rgba(37,99,235,0)} }
+  .tl-line { width: 2px; flex: 1; min-height: 30px; background: var(--border); margin: 3px 0; }
+  .tl-line.done { background: var(--green); }
+  .tl-body { padding-bottom: 24px; }
+  .tl-stage { font-size: 13px; font-weight: 600; }
+  .tl-stage-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; backdrop-filter: blur(3px);
+  }
+  .modal {
+    background: #fff; border-radius: 12px; max-width: 680px; width: 95%;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 60px rgba(0,0,0,.2);
+  }
+  .modal-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); line-height: 1; }
+  .modal-body { padding: 22px; }
+  .modal-footer { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .detail-item label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 3px; }
+  .detail-item p { font-size: 13.5px; font-weight: 500; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 22px; right: 22px;
+    background: var(--navy); color: #fff; padding: 12px 18px;
+    border-radius: 9px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    transform: translateY(80px); opacity: 0;
+    transition: all .3s; z-index: 9999;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 4px solid var(--green); }
+  .toast.error { border-left: 4px solid var(--red); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .ei { font-size: 48px; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 16px; color: var(--text); margin-bottom: 6px; }
+
+  /* ─── UTILS ─── */
+  .hidden { display: none !important; }
+  .mt8 { margin-top: 8px; }
+  .text-muted { color: var(--muted); }
+  .fw600 { font-weight: 600; }
+  .amount { font-family: 'DM Mono', monospace; }
+
+  /* Responsive touch */
+  @media (max-width: 900px) {
+    :root { --sidebar-w: 60px; }
+    .brand h1, .brand .sub, .year-badge, .nav-item span, .nav-section { display: none; }
+    .nav-item { justify-content: center; }
+    .nav-item .icon { width: auto; }
+    .stat-cards { grid-template-columns: 1fr 1fr; }
+    .office-cards { grid-template-columns: 1fr; }
+    .charts-row { grid-template-columns: 1fr; }
+    .g4 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="brand">
+    <h1>OBR <span>&</span> Voucher<br>Tracker</h1>
+    <div class="sub">PRMSU — Budget Office</div>
+    <div class="year-badge">📅 Year 2025</div>
+  </div>
+
+  <div class="nav-section">Menu</div>
+  <div class="nav-item active" onclick="showPage('dashboard')">
+    <span class="icon">📊</span><span>Dashboard</span>
+  </div>
+  <div class="nav-item" onclick="showPage('new-entry')">
+    <span class="icon">📝</span><span>New Entry</span>
+  </div>
+  <div class="nav-item" onclick="showPage('records')">
+    <span class="icon">📋</span><span>Records</span>
+    <span class="badge-count" id="nav-count">0</span>
+  </div>
+
+  <div class="nav-section">Tracking</div>
+  <div class="nav-item" onclick="showPage('tracker')">
+    <span class="icon">📍</span><span>Paper Tracker</span>
+  </div>
+
+  <div class="nav-section">Export</div>
+  <div class="nav-item" onclick="exportExcel()">
+    <span class="icon">📊</span><span>Excel (.xlsx)</span>
+  </div>
+  <div class="nav-item" onclick="exportCSV()">
+    <span class="icon">📄</span><span>CSV</span>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="db-status">
+      <div class="db-dot" id="db-dot"></div>
+      <span id="db-status-text">DB: LocalStorage OK</span>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="page-title" id="topbar-title">📊 Dashboard</div>
+    <div class="actions">
+      <button class="btn btn-outline" onclick="exportExcel()">📊 Excel</button>
+      <button class="btn btn-track" onclick="showPage('tracker')">📍 Track Paper</button>
+      <button class="btn btn-new" onclick="showPage('new-entry')">+ New Entry</button>
+    </div>
+  </div>
+
+  <!-- PAGE CONTENT -->
+  <div id="page">
+
+    <!-- ══════════════════ DASHBOARD ══════════════════ -->
+    <div id="page-dashboard">
+      <!-- Pipeline -->
+      <div class="pipeline">
+        <div class="pipe-stage">
+          <div class="pipe-num blue">1</div>
+          <div class="pipe-label">🏛 Budget Office</div>
+          <div class="pipe-count" id="pipe-bo">0 papers</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-stage">
+          <div class="pipe-num purple">2</div>
+          <div class="pipe-label">🏠 OUP</div>
+          <div class="pipe-count" id="pipe-oup">0 papers</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-stage">
+          <div class="pipe-num teal">3</div>
+          <div class="pipe-label">📋 Accounting</div>
+          <div class="pipe-count" id="pipe-acc">0 papers</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-stage">
+          <div class="pipe-num green">✓</div>
+          <div class="pipe-label">✅ Released</div>
+          <div class="pipe-count" id="pipe-rel">0 papers</div>
+        </div>
+      </div>
+
+      <!-- Office Cards -->
+      <div class="office-cards">
+        <div class="office-card oc-blue">
+          <div class="oc-icon">🏛</div>
+          <h3>Budget Office</h3>
+          <div class="oc-divider"></div>
+          <div class="oc-num" id="oc-bo">0</div>
+          <p>papers currently here</p>
+        </div>
+        <div class="office-card oc-purple">
+          <div class="oc-icon">🏠</div>
+          <h3>OUP</h3>
+          <div class="oc-divider"></div>
+          <div class="oc-num" id="oc-oup">0</div>
+          <p>papers currently here</p>
+        </div>
+        <div class="office-card oc-teal">
+          <div class="oc-icon">📋</div>
+          <h3>Accounting Office</h3>
+          <div class="oc-divider"></div>
+          <div class="oc-num" id="oc-acc">0</div>
+          <p>papers currently here</p>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stat-cards">
+        <div class="stat-card sb">
+          <div class="sc-label">Total Records</div>
+          <div class="sc-val" id="sc-total">0</div>
+          <div class="sc-sub">All vouchers</div>
+        </div>
+        <div class="stat-card sg">
+          <div class="sc-label">Total Obligations</div>
+          <div class="sc-val amount" id="sc-amount">₱0.00</div>
+          <div class="sc-sub">Sum of amounts</div>
+        </div>
+        <div class="stat-card sr">
+          <div class="sc-label">Released</div>
+          <div class="sc-val" id="sc-released">0</div>
+          <div class="sc-sub">Completed</div>
+        </div>
+        <div class="stat-card sa">
+          <div class="sc-label">Pending</div>
+          <div class="sc-val" id="sc-pending">0</div>
+          <div class="sc-sub">In progress</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <h4>📊 By Charge Code</h4>
+          <div class="ch-sub">Ranked by amount</div>
+          <div id="charge-bars"><div class="empty-state" style="padding:30px"><div class="ei">📦</div><p>No data yet</p></div></div>
+        </div>
+        <div class="chart-card">
+          <h4>🟢 Status Breakdown</h4>
+          <div class="ch-sub">By action taken</div>
+          <div class="pie-wrap">
+            <canvas id="pie-canvas" width="120" height="120"></canvas>
+            <div class="pie-legend" id="pie-legend"><p class="text-muted" style="font-size:12px">No data yet</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ NEW ENTRY ══════════════════ -->
+    <div id="page-new-entry" class="hidden">
+      <div class="form-header">
+        <h2>📝 New Entry — Year 2025</h2>
+        <p>OBR / Obligation Request + Disbursement Voucher</p>
+      </div>
+      <div class="form-body">
+        <div class="section-title">OBR / OBLIGATION REQUEST</div>
+
+        <div class="form-grid g4">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" class="form-control" id="f-date">
+          </div>
+          <div class="form-group">
+            <label>Date In <span class="req">*</span></label>
+            <input type="date" class="form-control" id="f-date-in" required>
+          </div>
+          <div class="form-group">
+            <label>Time In</label>
+            <input type="time" class="form-control" id="f-time-in">
+          </div>
+          <div class="form-group">
+            <label>OBR/BUR No.</label>
+            <input type="text" class="form-control" id="f-obr-no" placeholder="e.g. 163-2025-01-001">
+          </div>
+        </div>
+
+        <div class="form-grid g2">
+          <div class="form-group">
+            <label>Payee <span class="req">*</span></label>
+            <input type="text" class="form-control" id="f-payee" placeholder="Full name or entity" required>
+          </div>
+          <div class="form-group">
+            <label>Amount <span class="req">*</span></label>
+            <input type="number" class="form-control" id="f-amount" placeholder="0.00" step="0.01" required>
+          </div>
+        </div>
+
+        <div class="form-grid g2">
+          <div class="form-group">
+            <label>Charge To <span class="req">*</span></label>
+            <input type="text" class="form-control" id="f-charge-to" placeholder="e.g. GASS, MFO3">
+          </div>
+          <div class="form-group">
+            <label>Received & Signed By</label>
+            <input type="text" class="form-control" id="f-received-by" placeholder="Name">
+          </div>
+        </div>
+
+        <div class="form-grid g1">
+          <div class="form-group">
+            <label>Particulars <span class="req">*</span></label>
+            <textarea class="form-control" id="f-particulars" placeholder="Obligation for reimbursement of expenses incurred re:..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-grid g3">
+          <div class="form-group">
+            <label>Date Released (to Budget Office)</label>
+            <input type="date" class="form-control" id="f-date-released">
+          </div>
+          <div class="form-group">
+            <label>Time Out</label>
+            <input type="time" class="form-control" id="f-time-out">
+          </div>
+          <div class="form-group">
+            <label>Disbursement Voucher No.</label>
+            <input type="text" class="form-control" id="f-dv-no" placeholder="e.g. IGF2025-01-037">
+          </div>
+        </div>
+
+        <!-- Starting Location -->
+        <div style="background:#f0fdfa; border:1px dashed #99f6e4; border-radius:8px; padding:16px; margin-bottom:20px;">
+          <div class="section-title teal" style="margin-bottom:14px;">📍 Starting Location ng Papel</div>
+          <div class="form-grid g2">
+            <div class="form-group">
+              <label>Office / Location</label>
+              <select class="form-control" id="f-location">
+                <option>Budget Office</option>
+                <option>OUP</option>
+                <option>Accounting Office</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Received By (Initial)</label>
+              <input type="text" class="form-control" id="f-received-initial" placeholder="Sino ang unang nakatanggap">
+            </div>
+          </div>
+        </div>
+
+        <hr class="form-divider">
+        <div class="section-title amber">📑 DISBURSEMENT VOUCHER / OUP SECTION</div>
+
+        <div class="form-grid g3">
+          <div class="form-group">
+            <label>Payee (DV)</label>
+            <input type="text" class="form-control" id="f-dv-payee">
+          </div>
+          <div class="form-group">
+            <label>Amount (DV)</label>
+            <input type="number" class="form-control" id="f-dv-amount" placeholder="0.00" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Charge To (DV)</label>
+            <input type="text" class="form-control" id="f-dv-charge">
+          </div>
+        </div>
+
+        <div class="form-grid g1">
+          <div class="form-group">
+            <label>Particulars (DV)</label>
+            <textarea class="form-control" id="f-dv-particulars" placeholder="Reimbursement of..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-grid g3">
+          <div class="form-group">
+            <label>Received & Signed By (OUP)</label>
+            <input type="text" class="form-control" id="f-oup-received">
+          </div>
+          <div class="form-group">
+            <label>Date Released (to OUP)</label>
+            <input type="date" class="form-control" id="f-oup-date">
+          </div>
+          <div class="form-group">
+            <label>Time (OUP)</label>
+            <input type="time" class="form-control" id="f-oup-time">
+          </div>
+        </div>
+
+        <div class="form-grid g2">
+          <div class="form-group">
+            <label>Action Taken</label>
+            <select class="form-control" id="f-action">
+              <option value="PENDING">PENDING</option>
+              <option value="OUP">OUP</option>
+              <option value="ACCOUNTING">ACCOUNTING</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="RELEASED">RELEASED</option>
+              <option value="DISAPPROVED">DISAPPROVED</option>
+              <option value="RETURNED">RETURNED</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-gray" onclick="clearForm()">🗑 Clear</button>
+          <button class="btn btn-green" onclick="saveEntry()">✅ Save Entry</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ RECORDS ══════════════════ -->
+    <div id="page-records" class="hidden">
+      <div class="records-top">
+        <div>
+          <h2>All Records</h2>
+          <div class="rt-sub" id="rec-sub">— records</div>
+        </div>
+        <div style="margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <div class="search-box">
+            <span class="si">🔍</span>
+            <input type="text" id="rec-search" placeholder="Search..." oninput="renderRecords()">
+          </div>
+          <select class="filter-sel" id="rec-status" onchange="renderRecords()">
+            <option value="">All Status</option>
+            <option>PENDING</option>
+            <option>OUP</option>
+            <option>ACCOUNTING</option>
+            <option>APPROVED</option>
+            <option>RELEASED</option>
+            <option>DISAPPROVED</option>
+            <option>RETURNED</option>
+          </select>
+          <select class="filter-sel" id="rec-year" onchange="renderRecords()">
+            <option value="">All Years</option>
+          </select>
+          <button class="btn btn-outline" onclick="exportExcel()">📊 Excel</button>
+          <button class="btn btn-new" onclick="showPage('new-entry')">+ Add</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date In</th>
+              <th>OBR/BUR No.</th>
+              <th>Payee</th>
+              <th>Amount</th>
+              <th>Charge To</th>
+              <th>Particulars</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rec-tbody"></tbody>
+        </table>
+        <div id="rec-empty" class="empty-state hidden">
+          <div class="ei">📭</div>
+          <h3>No records found</h3>
+          <p>Add a new entry to get started.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ PAPER TRACKER ══════════════════ -->
+    <div id="page-tracker" class="hidden">
+      <div class="tracker-card">
+        <h2 style="font-size:18px; font-weight:700; margin-bottom:6px;">📍 Paper Tracker</h2>
+        <p class="text-muted" style="font-size:13px; margin-bottom:20px;">Track where your OBR/DV paper currently is</p>
+        <div class="tracker-search">
+          <input type="text" class="form-control" id="track-input" placeholder="Enter OBR/BUR No. or Payee name..." onkeydown="if(event.key==='Enter')trackPaper()">
+          <button class="btn btn-track" onclick="trackPaper()">🔍 Track</button>
+          <button class="btn btn-gray" onclick="clearTracker()">Clear</button>
+        </div>
+        <div id="track-result" class="hidden"></div>
+        <div id="track-all">
+          <h3 style="font-size:13px; font-weight:600; color:var(--muted); margin-bottom:14px; text-transform:uppercase; letter-spacing:.06em;">All Active Papers</h3>
+          <div id="track-list"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page -->
+</div><!-- /main -->
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay hidden" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📄 Voucher Details</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="closeModal()">Close</button>
+      <button class="btn btn-new" onclick="editFromModal()">✏️ Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay hidden" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✏️ Edit Record</h3>
+      <button class="modal-close" onclick="document.getElementById('edit-modal').classList.add('hidden')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid g2">
+        <div class="form-group"><label>Date In</label><input type="date" class="form-control" id="e-date-in"></div>
+        <div class="form-group"><label>OBR/BUR No.</label><input type="text" class="form-control" id="e-obr-no"></div>
+      </div>
+      <div class="form-grid g2">
+        <div class="form-group"><label>Payee</label><input type="text" class="form-control" id="e-payee"></div>
+        <div class="form-group"><label>Amount</label><input type="number" class="form-control" id="e-amount" step="0.01"></div>
+      </div>
+      <div class="form-grid g2">
+        <div class="form-group"><label>Charge To</label><input type="text" class="form-control" id="e-charge-to"></div>
+        <div class="form-group"><label>DV No.</label><input type="text" class="form-control" id="e-dv-no"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:14px"><label>Particulars</label><textarea class="form-control" id="e-particulars"></textarea></div>
+      <div class="form-grid g2">
+        <div class="form-group">
+          <label>Status / Action Taken</label>
+          <select class="form-control" id="e-action">
+            <option value="PENDING">PENDING</option>
+            <option value="OUP">OUP</option>
+            <option value="ACCOUNTING">ACCOUNTING</option>
+            <option value="APPROVED">APPROVED</option>
+            <option value="RELEASED">RELEASED</option>
+            <option value="DISAPPROVED">DISAPPROVED</option>
+            <option value="RETURNED">RETURNED</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Current Location</label>
+          <select class="form-control" id="e-location">
+            <option>Budget Office</option>
+            <option>OUP</option>
+            <option>Accounting Office</option>
+            <option>✅ Released</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="document.getElementById('edit-modal').classList.add('hidden')">Cancel</button>
+      <button class="btn btn-green" onclick="saveEdit()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ Saved successfully!</div>
+
+<script>
+// ══════════════════ DATABASE (localStorage) ══════════════════
+const DB_KEY = 'obr_voucher_db_2025';
+let currentEditId = null;
+let currentViewId = null;
+
+function getDB() {
+  try {
+    return JSON.parse(localStorage.getItem(DB_KEY)) || [];
+  } catch(e) { return []; }
+}
+
+function saveDB(data) {
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(data));
+    return true;
+  } catch(e) { return false; }
+}
+
+function genId() {
+  return 'OBR-' + Date.now() + '-' + Math.random().toString(36).substr(2,5).toUpperCase();
+}
+
+// DB status
+function checkDB() {
+  try {
+    localStorage.setItem('__test__','1');
+    localStorage.removeItem('__test__');
+    document.getElementById('db-dot').classList.remove('error');
+    document.getElementById('db-status-text').textContent = 'DB: LocalStorage OK';
+  } catch(e) {
+    document.getElementById('db-dot').classList.add('error');
+    document.getElementById('db-status-text').textContent = 'DB Error';
+  }
+}
+
+// ══════════════════ NAVIGATION ══════════════════
+const pages = ['dashboard','new-entry','records','tracker'];
+const pageTitles = {
+  'dashboard': '📊 Dashboard',
+  'new-entry': '📝 New Entry',
+  'records': '📋 Records',
+  'tracker': '📍 Paper Tracker'
+};
+
+function showPage(id) {
+  pages.forEach(p => {
+    document.getElementById('page-' + p).classList.add('hidden');
+  });
+  document.getElementById('page-' + id).classList.remove('hidden');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  // highlight sidebar
+  document.getElementById('topbar-title').textContent = pageTitles[id] || id;
+
+  if (id === 'dashboard') { refreshDashboard(); }
+  if (id === 'records') { renderRecords(); }
+  if (id === 'tracker') { renderTrackerList(); }
+  updateNavCount();
+}
+
+function updateNavCount() {
+  const db = getDB();
+  document.getElementById('nav-count').textContent = db.length;
+}
+
+// ══════════════════ SAVE ENTRY ══════════════════
+function saveEntry() {
+  const dateIn = document.getElementById('f-date-in').value;
+  const payee = document.getElementById('f-payee').value.trim();
+  const amount = parseFloat(document.getElementById('f-amount').value) || 0;
+  const particulars = document.getElementById('f-particulars').value.trim();
+  const chargeTo = document.getElementById('f-charge-to').value.trim();
+
+  if (!dateIn || !payee || !amount || !particulars) {
+    showToast('⚠️ Please fill required fields (Date In, Payee, Amount, Particulars)', 'error');
+    return;
+  }
+
+  const db = getDB();
+  const entry = {
+    id: genId(),
+    createdAt: new Date().toISOString(),
+    date: document.getElementById('f-date').value,
+    dateIn,
+    timeIn: document.getElementById('f-time-in').value,
+    obrNo: document.getElementById('f-obr-no').value.trim(),
+    payee,
+    amount,
+    chargeTo,
+    receivedBy: document.getElementById('f-received-by').value.trim(),
+    particulars,
+    dateReleased: document.getElementById('f-date-released').value,
+    timeOut: document.getElementById('f-time-out').value,
+    dvNo: document.getElementById('f-dv-no').value.trim(),
+    location: document.getElementById('f-location').value,
+    receivedInitial: document.getElementById('f-received-initial').value.trim(),
+    dvPayee: document.getElementById('f-dv-payee').value.trim(),
+    dvAmount: parseFloat(document.getElementById('f-dv-amount').value) || 0,
+    dvCharge: document.getElementById('f-dv-charge').value.trim(),
+    dvParticulars: document.getElementById('f-dv-particulars').value.trim(),
+    oupReceived: document.getElementById('f-oup-received').value.trim(),
+    oupDate: document.getElementById('f-oup-date').value,
+    oupTime: document.getElementById('f-oup-time').value,
+    action: document.getElementById('f-action').value,
+    year: new Date(dateIn).getFullYear() || 2025
+  };
+
+  db.push(entry);
+  saveDB(db);
+  showToast('✅ Entry saved successfully!', 'success');
+  clearForm();
+  updateNavCount();
+}
+
+function clearForm() {
+  ['f-date','f-date-in','f-time-in','f-obr-no','f-payee','f-amount','f-charge-to',
+   'f-received-by','f-particulars','f-date-released','f-time-out','f-dv-no',
+   'f-received-initial','f-dv-payee','f-dv-amount','f-dv-charge','f-dv-particulars',
+   'f-oup-received','f-oup-date','f-oup-time'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('f-action').value = 'PENDING';
+  document.getElementById('f-location').value = '🏛 Budget Office';
+}
+
+// ══════════════════ RECORDS ══════════════════
+function renderRecords() {
+  const db = getDB();
+  const search = document.getElementById('rec-search').value.toLowerCase();
+  const status = document.getElementById('rec-status').value;
+
+  // Dynamically populate year dropdown
+  const yearSel = document.getElementById('rec-year');
+  const currentYear = yearSel.value;
+  const years = [...new Set(db.map(r => r.year || (r.dateIn ? new Date(r.dateIn).getFullYear() : null) || new Date(r.createdAt).getFullYear()).filter(Boolean))].sort((a,b)=>b-a);
+  yearSel.innerHTML = '<option value="">All Years</option>' + years.map(y => `<option value="${y}" ${String(y)===currentYear?'selected':''}>${y}</option>`).join('');
+  const year = yearSel.value;
+
+  let rows = db.filter(r => {
+    const rYear = r.year || (r.dateIn ? new Date(r.dateIn).getFullYear() : null) || (r.createdAt ? new Date(r.createdAt).getFullYear() : null);
+    const matchYear = !year || String(rYear) === String(year) || String(r.dateIn || '').startsWith(year);
+    const matchStatus = !status || r.action === status;
+    const matchSearch = !search || 
+      (r.payee||'').toLowerCase().includes(search) ||
+      (r.obrNo||'').toLowerCase().includes(search) ||
+      (r.particulars||'').toLowerCase().includes(search) ||
+      (r.chargeTo||'').toLowerCase().includes(search) ||
+      (r.dvNo||'').toLowerCase().includes(search);
+    return matchYear && matchStatus && matchSearch;
+  });
+
+  const tbody = document.getElementById('rec-tbody');
+  const empty = document.getElementById('rec-empty');
+  document.getElementById('rec-sub').textContent = `${rows.length} records`;
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  tbody.innerHTML = rows.map((r, i) => `
+    <tr>
+      <td class="text-muted" style="font-size:12px">${i+1}</td>
+      <td class="mono">${r.dateIn || '—'}</td>
+      <td class="mono">${r.obrNo || '—'}</td>
+      <td><strong>${r.payee}</strong></td>
+      <td class="mono">₱${(r.amount||0).toLocaleString('en-PH',{minimumFractionDigits:2})}</td>
+      <td>${r.chargeTo || '—'}</td>
+      <td style="max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--muted)">${r.particulars || ''}</td>
+      <td>${statusPill(r.action)}</td>
+      <td>
+        <div class="row-actions">
+          <button class="act-btn" onclick="viewRecord('${r.id}')">👁 View</button>
+          <button class="act-btn" onclick="openEdit('${r.id}')">✏️</button>
+          <button class="act-btn del" onclick="deleteRecord('${r.id}')">🗑</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function statusPill(action) {
+  const map = {
+    'PENDING': 's-pending', 'OUP': 's-oup', 'ACCOUNTING': 's-accounting',
+    'APPROVED': 's-approved', 'RELEASED': 's-released',
+    'DISAPPROVED': 's-disapproved', 'RETURNED': 's-returned'
+  };
+  return `<span class="status-pill ${map[action]||'s-pending'}">${action||'PENDING'}</span>`;
+}
+
+function deleteRecord(id) {
+  if (!confirm('Delete this record? This cannot be undone.')) return;
+  let db = getDB().filter(r => r.id !== id);
+  saveDB(db);
+  renderRecords();
+  updateNavCount();
+  showToast('🗑 Record deleted', 'error');
+}
+
+// ══════════════════ VIEW MODAL ══════════════════
+function viewRecord(id) {
+  const db = getDB();
+  const r = db.find(x => x.id === id);
+  if (!r) return;
+  currentViewId = id;
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-item"><label>Date In</label><p>${r.dateIn||'—'}</p></div>
+      <div class="detail-item"><label>OBR/BUR No.</label><p class="amount">${r.obrNo||'—'}</p></div>
+      <div class="detail-item"><label>Payee</label><p>${r.payee}</p></div>
+      <div class="detail-item"><label>Amount</label><p class="amount">₱${(r.amount||0).toLocaleString('en-PH',{minimumFractionDigits:2})}</p></div>
+      <div class="detail-item"><label>Charge To</label><p>${r.chargeTo||'—'}</p></div>
+      <div class="detail-item"><label>DV No.</label><p class="amount">${r.dvNo||'—'}</p></div>
+      <div class="detail-item"><label>Received By</label><p>${r.receivedBy||'—'}</p></div>
+      <div class="detail-item"><label>Status</label><p>${statusPill(r.action)}</p></div>
+    </div>
+    <div class="form-group" style="margin-bottom:14px"><label style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase">Particulars</label><p style="font-size:13px;margin-top:4px">${r.particulars||'—'}</p></div>
+    <hr class="form-divider">
+    <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">DV / OUP Section</h4>
+    <div class="detail-grid">
+      <div class="detail-item"><label>DV Payee</label><p>${r.dvPayee||'—'}</p></div>
+      <div class="detail-item"><label>DV Amount</label><p class="amount">₱${(r.dvAmount||0).toLocaleString('en-PH',{minimumFractionDigits:2})}</p></div>
+      <div class="detail-item"><label>OUP Received By</label><p>${r.oupReceived||'—'}</p></div>
+      <div class="detail-item"><label>OUP Date</label><p>${r.oupDate||'—'}</p></div>
+      <div class="detail-item"><label>Current Location</label><p>${r.location||'—'}</p></div>
+      <div class="detail-item"><label>Time In / Out</label><p>${r.timeIn||'—'} / ${r.timeOut||'—'}</p></div>
+    </div>
+    <div class="form-group"><label style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase">DV Particulars</label><p style="font-size:13px;margin-top:4px">${r.dvParticulars||'—'}</p></div>
+  `;
+  document.getElementById('detail-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('detail-modal').classList.add('hidden');
+}
+
+function editFromModal() {
+  closeModal();
+  openEdit(currentViewId);
+}
+
+// ══════════════════ EDIT ══════════════════
+function openEdit(id) {
+  const db = getDB();
+  const r = db.find(x => x.id === id);
+  if (!r) return;
+  currentEditId = id;
+  document.getElementById('e-date-in').value = r.dateIn||'';
+  document.getElementById('e-obr-no').value = r.obrNo||'';
+  document.getElementById('e-payee').value = r.payee||'';
+  document.getElementById('e-amount').value = r.amount||'';
+  document.getElementById('e-charge-to').value = r.chargeTo||'';
+  document.getElementById('e-dv-no').value = r.dvNo||'';
+  document.getElementById('e-particulars').value = r.particulars||'';
+  document.getElementById('e-action').value = r.action||'PENDING';
+  document.getElementById('e-location').value = r.location||'🏛 Budget Office';
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+
+function saveEdit() {
+  const db = getDB();
+  const idx = db.findIndex(x => x.id === currentEditId);
+  if (idx < 0) return;
+  db[idx].dateIn = document.getElementById('e-date-in').value;
+  db[idx].obrNo = document.getElementById('e-obr-no').value;
+  db[idx].payee = document.getElementById('e-payee').value;
+  db[idx].amount = parseFloat(document.getElementById('e-amount').value)||0;
+  db[idx].chargeTo = document.getElementById('e-charge-to').value;
+  db[idx].dvNo = document.getElementById('e-dv-no').value;
+  db[idx].particulars = document.getElementById('e-particulars').value;
+  db[idx].action = document.getElementById('e-action').value;
+  db[idx].location = document.getElementById('e-location').value;
+  saveDB(db);
+  document.getElementById('edit-modal').classList.add('hidden');
+  renderRecords();
+  showToast('✅ Record updated!', 'success');
+}
+
+// ══════════════════ DASHBOARD ══════════════════
+function refreshDashboard() {
+  const db = getDB();
+  const total = db.length;
+  const totalAmt = db.reduce((s,r) => s + (r.amount||0), 0);
+  const released = db.filter(r => r.action === 'RELEASED').length;
+  const pending = db.filter(r => r.action === 'PENDING' || r.action === 'OUP' || r.action === 'ACCOUNTING').length;
+
+  const bo = db.filter(r => (r.location||'').includes('Budget')).length;
+  const oup = db.filter(r => (r.location||'').includes('OUP')).length;
+  const acc = db.filter(r => (r.location||'').includes('Accounting')).length;
+
+  setText('sc-total', total);
+  setText('sc-amount', '₱' + totalAmt.toLocaleString('en-PH',{minimumFractionDigits:2}));
+  setText('sc-released', released);
+  setText('sc-pending', pending);
+
+  setText('pipe-bo', bo + ' papers');
+  setText('pipe-oup', oup + ' papers');
+  setText('pipe-acc', acc + ' papers');
+  setText('pipe-rel', released + ' papers');
+
+  setText('oc-bo', bo);
+  setText('oc-oup', oup);
+  setText('oc-acc', acc);
+
+  renderChargeChart(db);
+  renderPieChart(db);
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function renderChargeChart(db) {
+  const map = {};
+  db.forEach(r => {
+    const k = r.chargeTo || 'Unknown';
+    map[k] = (map[k]||0) + (r.amount||0);
+  });
+  const sorted = Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxVal = sorted[0]?.[1] || 1;
+  const el = document.getElementById('charge-bars');
+  if (sorted.length === 0) {
+    el.innerHTML = '<div class="empty-state" style="padding:30px"><div class="ei">📦</div><p>No data yet</p></div>';
+    return;
+  }
+  el.innerHTML = sorted.map(([k,v]) => `
+    <div class="bar-row">
+      <div class="bar-label" title="${k}">${k}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(v/maxVal*100).toFixed(1)}%"></div></div>
+      <div class="bar-val">₱${v.toLocaleString('en-PH',{maximumFractionDigits:0})}</div>
+    </div>
+  `).join('');
+}
+
+function renderPieChart(db) {
+  const colors = {
+    'PENDING':'#f59e0b','OUP':'#7c3aed','ACCOUNTING':'#0284c7',
+    'APPROVED':'#16a34a','RELEASED':'#059669','DISAPPROVED':'#dc2626','RETURNED':'#ea580c'
+  };
+  const map = {};
+  db.forEach(r => { const k = r.action||'PENDING'; map[k]=(map[k]||0)+1; });
+  const entries = Object.entries(map);
+  const totalCount = entries.reduce((s,[,v])=>s+v,0)||1;
+
+  const canvas = document.getElementById('pie-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,120,120);
+
+  if (entries.length === 0) {
+    document.getElementById('pie-legend').innerHTML = '<p class="text-muted" style="font-size:12px">No data yet</p>';
+    return;
+  }
+
+  let startAngle = -Math.PI/2;
+  entries.forEach(([k,v]) => {
+    const slice = (v/totalCount)*2*Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(60,60);
+    ctx.arc(60,60,55,startAngle,startAngle+slice);
+    ctx.closePath();
+    ctx.fillStyle = colors[k]||'#94a3b8';
+    ctx.fill();
+    startAngle += slice;
+  });
+
+  // Center hole
+  ctx.beginPath();
+  ctx.arc(60,60,30,0,2*Math.PI);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+
+  document.getElementById('pie-legend').innerHTML = entries.map(([k,v]) => `
+    <div class="pie-item">
+      <div class="pie-dot" style="background:${colors[k]||'#94a3b8'}"></div>
+      <span>${k}</span>
+      <span class="pie-pct">${Math.round(v/totalCount*100)}%</span>
+    </div>
+  `).join('');
+}
+
+// ══════════════════ TRACKER ══════════════════
+function renderTrackerList() {
+  const db = getDB();
+  const active = db.filter(r => r.action !== 'RELEASED' && r.action !== 'DISAPPROVED');
+  const el = document.getElementById('track-list');
+  if (active.length === 0) {
+    el.innerHTML = '<p class="text-muted" style="font-size:13px">No active papers in the system.</p>';
+    return;
+  }
+  el.innerHTML = active.slice(0,10).map(r => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">${r.payee}</div>
+        <div style="font-size:11px;color:var(--muted)">${r.obrNo||'No OBR No.'} · ${r.dateIn||''}</div>
+      </div>
+      <div>${r.location||'Budget Office'}</div>
+      <div>${statusPill(r.action)}</div>
+    </div>
+  `).join('');
+}
+
+function trackPaper() {
+  const q = document.getElementById('track-input').value.trim().toLowerCase();
+  if (!q) return;
+  const db = getDB();
+  const r = db.find(x =>
+    (x.obrNo||'').toLowerCase().includes(q) ||
+    (x.payee||'').toLowerCase().includes(q) ||
+    (x.dvNo||'').toLowerCase().includes(q)
+  );
+
+  const el = document.getElementById('track-result');
+  document.getElementById('track-all').classList.add('hidden');
+
+  if (!r) {
+    el.classList.remove('hidden');
+    el.innerHTML = `<div class="track-result" style="text-align:center;padding:30px;color:var(--muted)">
+      <div style="font-size:36px;margin-bottom:8px">🔍</div>
+      <p>No paper found matching "<strong>${q}</strong>"</p>
+    </div>`;
+    return;
+  }
+
+  const stages = ['Budget Office','OUP','Accounting','Released'];
+  const locMap = { 'Budget Office':0, 'OUP':1, 'Accounting Office':1, 'Accounting':1, 'Released':3 };
+  const actionMap = { 'PENDING':0, 'OUP':1, 'ACCOUNTING':2, 'APPROVED':2, 'RELEASED':3 };
+  const currentStage = actionMap[r.action] ?? 0;
+
+  const stageDetails = [
+    { label: 'Budget Office', sub: r.dateIn ? `Date In: ${r.dateIn}${r.timeIn?' at '+r.timeIn:''}` : 'Received at Budget Office', icon: '🏛' },
+    { label: 'OUP', sub: r.oupDate ? `Forwarded: ${r.oupDate}` : 'Pending / Forwarded to OUP', icon: '🏠' },
+    { label: 'Accounting', sub: 'Under accounting review', icon: '📋' },
+    { label: 'Released', sub: r.dateReleased ? `Released: ${r.dateReleased}` : 'Awaiting release', icon: '✅' }
+  ];
+
+  el.classList.remove('hidden');
+  el.innerHTML = `
+    <div class="track-result">
+      <div class="tr-header">
+        <div>
+          <div class="tr-title">${r.payee}</div>
+          <div class="tr-info">${r.obrNo||'No OBR No.'} · ₱${(r.amount||0).toLocaleString('en-PH',{minimumFractionDigits:2})} · ${r.chargeTo||'—'}</div>
+          <div style="margin-top:8px">${statusPill(r.action)}</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);text-align:right">
+          <div>📍 Currently at:</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px">${r.location||'Budget Office'}</div>
+        </div>
+      </div>
+      <div class="timeline">
+        ${stageDetails.map((s, i) => {
+          let dotClass = i < currentStage ? 'done' : (i === currentStage ? 'current' : 'pending');
+          let dotIcon = i < currentStage ? '✓' : (i === currentStage ? '◉' : '○');
+          let lineClass = i < currentStage ? 'done' : '';
+          return `
+            <div class="tl-step">
+              <div class="tl-left">
+                <div class="tl-dot ${dotClass}">${i < currentStage ? '✓' : (i+1)}</div>
+                ${i < stageDetails.length-1 ? `<div class="tl-line ${lineClass}"></div>` : ''}
+              </div>
+              <div class="tl-body">
+                <div class="tl-stage">${s.icon} ${s.label}</div>
+                <div class="tl-stage-sub">${s.sub}</div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function clearTracker() {
+  document.getElementById('track-input').value = '';
+  document.getElementById('track-result').classList.add('hidden');
+  document.getElementById('track-result').innerHTML = '';
+  document.getElementById('track-all').classList.remove('hidden');
+  renderTrackerList();
+}
+
+// ══════════════════ EXPORT ══════════════════
+function exportCSV() {
+  const db = getDB();
+  if (db.length === 0) { showToast('⚠️ No records to export', 'error'); return; }
+  const headers = ['#','Date In','OBR/BUR No.','Payee','Amount','Charge To','Particulars','DV No.','Status','Location','Created'];
+  const rows = db.map((r,i) => [
+    i+1, r.dateIn, r.obrNo, r.payee, r.amount, r.chargeTo,
+    (r.particulars||'').replace(/,/g,';'), r.dvNo, r.action, r.location,
+    new Date(r.createdAt).toLocaleDateString('en-PH')
+  ]).map(v => typeof v === 'string' ? v.replace(/[^\x00-\x7F]/g,'').trim() : v);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${v||''}"`).join(',')).join('\n');
+  download('OBR_Voucher_Export_' + new Date().getFullYear() + '.csv', 'text/csv', csv);
+  showToast('📄 CSV exported!', 'success');
+}
+
+function cleanLoc(str) {
+  return (str||'').replace(/Budget Office/,'Budget Office').replace(/Accounting Office/,'Accounting Office').replace(/OUP/,'OUP').replace(/Released/,'Released').replace(/[^\x00-\x7F]/g,'').trim();
+}
+
+function exportExcel() {
+  const db = getDB();
+  if (db.length === 0) { showToast('⚠️ No records to export', 'error'); return; }
+  let html = `<table><thead><tr><th>#</th><th>Date In</th><th>OBR/BUR No.</th><th>Payee</th><th>Amount</th><th>Charge To</th><th>Particulars</th><th>DV No.</th><th>Status</th><th>Location</th></tr></thead><tbody>`;
+  db.forEach((r,i) => {
+    html += `<tr><td>${i+1}</td><td>${r.dateIn||''}</td><td>${r.obrNo||''}</td><td>${r.payee||''}</td><td>${r.amount||0}</td><td>${r.chargeTo||''}</td><td>${(r.particulars||'').replace(/</g,'&lt;')}</td><td>${r.dvNo||''}</td><td>${r.action||''}</td><td>${cleanLoc(r.location)}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  download('OBR_Voucher_' + new Date().getFullYear() + '.xls', 'application/vnd.ms-excel', html);
+  showToast('📊 Excel exported!', 'success');
+}
+
+function download(name, type, content) {
+  const blob = new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+}
+
+// ══════════════════ TOAST ══════════════════
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ══════════════════ SEED DATA (demo) ══════════════════
+function seedIfEmpty() {
+  const db = getDB();
+  if (db.length > 0) return;
+  const seed = [
+    { id: genId(), createdAt: new Date().toISOString(), dateIn:'2025-01-07', obrNo:'163-2025-01-001', payee:'Juan dela Cruz', amount:15000, chargeTo:'GASS', particulars:'Obligation for reimbursement of expenses incurred re: travel to Manila for workshop.', dvNo:'IGF2025-01-037', action:'RELEASED', location:'✅ Released', year:2025, timeIn:'08:30', timeOut:'16:00', oupDate:'2025-01-08', oupReceived:'MRS', dvPayee:'Juan dela Cruz', dvAmount:15000, dvCharge:'GASS' },
+    { id: genId(), createdAt: new Date().toISOString(), dateIn:'2025-01-10', obrNo:'163-2025-01-002', payee:'Maria Santos', amount:8500, chargeTo:'MFO3', particulars:'Reimbursement for office supplies procurement.', dvNo:'IGF2025-01-038', action:'ACCOUNTING', location:'📋 Accounting Office', year:2025, timeIn:'09:15', oupDate:'2025-01-11', dvPayee:'Maria Santos', dvAmount:8500, dvCharge:'MFO3' },
+    { id: genId(), createdAt: new Date().toISOString(), dateIn:'2025-01-15', obrNo:'163-2025-01-003', payee:'Pedro Reyes', amount:22000, chargeTo:'MFO1', particulars:'Payment for printing and reproduction services.', action:'OUP', location:'🏠 OUP', year:2025, timeIn:'10:00' },
+    { id: genId(), createdAt: new Date().toISOString(), dateIn:'2025-01-20', obrNo:'163-2025-01-004', payee:'Ana Lim', amount:5200, chargeTo:'GASS', particulars:'Honorarium for resource speaker.', action:'PENDING', location:'🏛 Budget Office', year:2025, timeIn:'13:30' },
+    { id: genId(), createdAt: new Date().toISOString(), dateIn:'2025-02-03', obrNo:'163-2025-02-001', payee:'Carlos Mendoza', amount:45000, chargeTo:'MFO2', particulars:'Equipment purchase for computer laboratory.', dvNo:'IGF2025-02-010', action:'RELEASED', location:'✅ Released', year:2025 },
+    { id: genId(), createdAt: new Date().toISOString(), dateIn:'2025-02-10', obrNo:'163-2025-02-002', payee:'Luisa Gomez', amount:3800, chargeTo:'GASS', particulars:'Reimbursement for gasoline expenses.', action:'PENDING', location:'🏛 Budget Office', year:2025 },
+  ];
+  saveDB(seed);
+}
+
+// ══════════════════ INIT ══════════════════
+checkDB();
+seedIfEmpty();
+updateNavCount();
+refreshDashboard();
+
+// Set today's date in new entry form
+document.getElementById('f-date-in').value = new Date().toISOString().split('T')[0];
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
